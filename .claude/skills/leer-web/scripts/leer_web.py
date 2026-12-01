@@ -421,16 +421,18 @@ def main():
         meta, md, enlaces = procesar(html, final, todo=args.todo)
     meta = {k: unescape(v) for k, v in meta.items()}
 
+    total = len(md)
+    probable_js = total < 300 and not args.render and re.search(
+        r"<script|id=[\"'](root|app|__next)[\"']", html, re.I)
+
     recortado = False
     if args.max_chars and len(md) > args.max_chars:
-        md, recortado = md[:args.max_chars].rsplit("\n", 1)[0], True
-
-    probable_js = len(md) < 300 and not args.render and re.search(
-        r"<script|id=[\"'](root|app|__next)[\"']", html, re.I)
+        corte = md[:args.max_chars]
+        md, recortado = (corte.rsplit("\n", 1)[0] if "\n" in corte else corte), True
 
     if args.json:
         print(json.dumps({
-            "url": final, "estado": estado, **meta, "caracteres": len(md),
+            "url": final, "estado": estado, **meta, "caracteres": total,
             "recortado": recortado, "posible_pagina_js": bool(probable_js),
             "markdown": md,
             "enlaces": [{"texto": t, "url": u} for t, u in enlaces] if args.enlaces else None,
