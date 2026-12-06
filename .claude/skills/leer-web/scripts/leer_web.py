@@ -37,6 +37,21 @@ RUIDO_CLASES = re.compile(
     r"(^|[\s_-])(nav|navbar|menu|footer|sidebar|cookie|banner|advert|ads?|"
     r"promo|share|social|newsletter|subscribe|breadcrumb|related|comments?|"
     r"popup|modal)([\s_-]|$)", re.I)
+ENLACES_COMPARTIR = re.compile(
+    r"(whatsapp\.com/send|wa\.me/|facebook\.com/(dialog|sharer)|twitter\.com/(intent|share)|"
+    r"x\.com/intent|linkedin\.com/(share|cws/share)|t\.me/share|telegram\.me/share|"
+    r"pinterest\.[a-z.]+/pin/create|reddit\.com/submit|bsky\.app/intent|"
+    r"#comments?(_container)?$)", re.I)
+TEXTOS_RUIDO = re.compile(
+    r"^(compartir|share|tuitear|tweet|ir a (los )?comentarios|ver comentarios|"
+    r"saltar al contenido|skip to (main )?content|copiar enlace|copy link)\b", re.I)
+
+
+def enlace_de_ruido(href, texto, modo_lectura):
+    """Botones de compartir, 'ir a comentarios' y similares."""
+    return modo_lectura and bool(ENLACES_COMPARTIR.search(href) or TEXTOS_RUIDO.match(texto))
+
+
 BLOQUE = {"p", "div", "section", "article", "main", "ul", "ol", "table",
           "blockquote", "pre", "figure", "figcaption", "dl", "dd", "dt",
           "h1", "h2", "h3", "h4", "h5", "h6", "tr", "br", "hr", "li"}
@@ -147,6 +162,24 @@ class Extractor(HTMLParser):
             self.enlace[1] += texto
         else:
             self.salida.append(texto)
+
+    def _cerrar_marca(self, marca):
+        """Cierra negrita/cursiva sin dejar espacios dentro ni marcas vacías."""
+        def fusionar(texto):
+            sin = texto.rstrip(" \t")
+            espacio = texto[len(sin):]
+            if sin.endswith(marca):          # no había nada dentro: quitar la apertura
+                return sin[:-len(marca)] + espacio
+            return sin + marca + espacio
+        if self.celdas is not None:
+            self.celdas[-1] = fusionar(self.celdas[-1])
+        elif self.enlace is not None:
+            self.enlace[1] = fusionar(self.enlace[1])
+        else:
+            cola = ""
+            while self.salida and not cola.strip():
+                cola = self.salida.pop() + cola
+            self.salida.append(fusionar(cola))
 
     def _salto(self, n=2):
         if self.celdas is not None or self.enlace is not None:
@@ -278,17 +311,15 @@ class Extractor(HTMLParser):
             self._salto()
         elif tag == "code" and not self.en_pre:
             self._escribir("`")
-        elif tag in ("strong", "b"):
-            self._escribir("**")
+        elif tag in ("strong", "b", "dt"):
+            self._cerrar_marca("**")
         elif tag in ("em", "i"):
-            self._escribir("*")
-        elif tag == "dt":
-            self._escribir("**")
+            self._cerrar_marca("*")
         elif tag == "a" and self.enlace is not None:
             href, texto = self.enlace
             self.enlace = None
             texto = re.sub(r"\s+", " ", texto).strip()
-            if texto:
+            if texto and not enlace_de_ruido(href, texto, self.modo_lectura):
                 self.enlaces.append((texto, href))
                 self._escribir(f"[{texto}]({href})")
         elif tag in ("td", "th"):
