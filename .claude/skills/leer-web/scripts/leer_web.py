@@ -36,7 +36,8 @@ RUIDO = {"nav", "footer", "aside", "form", "header", "dialog"}
 RUIDO_CLASES = re.compile(
     r"(^|[\s_-])(nav|navbar|menu|footer|sidebar|cookie|banner|advert|ads?|"
     r"promo|share|social|newsletter|subscribe|breadcrumb|related|comments?|"
-    r"popup|modal)([\s_-]|$)", re.I)
+    r"popup|modal|paywall|freemium|regwall|piano|meter(ed)?|"
+    r"subscri\w*|suscri\w*|signup|sign-in-wall)([\s_-]|$)", re.I)
 ENLACES_COMPARTIR = re.compile(
     r"(whatsapp\.com/send|wa\.me/|facebook\.com/(dialog|sharer)|twitter\.com/(intent|share)|"
     r"x\.com/intent|linkedin\.com/(share|cws/share)|t\.me/share|telegram\.me/share|"
@@ -359,6 +360,8 @@ class Extractor(HTMLParser):
         md = "".join(self.salida)
         md = re.sub(r"[ \t]+\n", "\n", md)
         md = md.replace("****", "")  # negritas vacías
+        # Párrafo de adelanto cortado con "..." por un muro de pago: unirlo con su continuación.
+        md = re.sub(r"\s*(\.\.\.|…)\n\n(?=[a-záéíóúüñ])", " ", md)
         md = re.sub(r"\n{3,}", "\n\n", md)
         return md.strip()
 
