@@ -27,6 +27,11 @@ Llama a `list_triggers` con `limit 100` y sigue `next_cursor` hasta que `has_mor
 `include_completed` salvo para ver puntuales de hoy ya disparadas (pásalo a true en una
 segunda pasada y quédate solo con las que tengan `run_once_at` hoy).
 
+**Plan B** si `list_triggers` no está disponible (la rutina no tiene el conector
+Claude_Code_Remote): saca la lista de tareas, horarios y estado del correo de hoy
+«Organizador de agentes – <fecha>» (adjunto HTML; descárgalo con `download_gmail_attachment`)
+y dilo en el informe.
+
 **Excluye** esta misma tarea (la que se llama «Resumen diario de tareas programadas»).
 
 ## Paso 2 — ¿Cuáles tocaban hoy?
