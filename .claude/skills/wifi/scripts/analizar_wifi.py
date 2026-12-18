@@ -270,6 +270,8 @@ def puerta_enlace(so: str) -> str | None:
 
 
 def ping(host: str, so: str, n: int = 5) -> dict:
+    if not shutil.which("ping"):
+        return {"host": host, "no_disponible": "no está instalado el comando ping"}
     cmd = ["ping", "-n" if so == "Windows" else "-c", str(n), host]
     tiempos = [float(t.replace(",", ".")) for t in
                re.findall(r"(?:time|tiempo)\s*[=<]\s*([\d.,]+)", run(cmd, 30), re.I)]
@@ -382,6 +384,9 @@ def diagnostico(actual: dict | None, redes: list[dict], conect: dict) -> dict:
                       + ", ".join(sorted(set(abiertas))[:8]))
 
     for p in conect.get("ping", []):
+        if "no_disponible" in p:
+            avisos.append(f"No se pudo medir la latencia: {p['no_disponible']}.")
+            break
         nombre = "router" if p is conect["ping"][0] and conect.get("puerta_enlace") else p["host"]
         if p["recibidos"] == 0:
             avisos.append(f"Sin respuesta de {nombre} ({p['host']}).")
@@ -435,6 +440,9 @@ def markdown(r: dict) -> str:
     if c:
         L += ["", "## Conectividad", ""]
         for p in c["ping"]:
+            if "no_disponible" in p:
+                L.append(f"- Ping {p['host']}: no medido ({p['no_disponible']})")
+                continue
             L.append(f"- Ping {p['host']}: {p.get('media_ms', '—')} ms de media, "
                      f"máx {p.get('max_ms', '—')}, jitter {p.get('jitter_ms', '—')}, "
                      f"pérdida {p['perdida_pct']} %")
